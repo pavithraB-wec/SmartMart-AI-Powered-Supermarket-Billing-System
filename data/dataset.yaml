@@ -1,0 +1,35 @@
+names:
+- Whole Milk 1L
+- Toned Milk 500ml
+- Curd 400g
+- Paneer 200g
+- Butter 100g
+- Basmati Rice 1kg
+- Wheat Flour 5kg
+- Refined Oil 1L
+- Tomatoes 500g
+- Onions 1kg
+- Potatoes 1kg
+- Bananas 6pcs
+- Apples 4pcs
+- Bread White 400g
+- Chips Lays 26g
+- Chips Lays 73g
+- Cola 2L
+- Cola 500ml
+- Juice Orange 1L
+- Water 1L
+- Shampoo 200ml
+- Soap 100g
+- Toothpaste 150g
+- Detergent 1kg
+- Eggs 12pcs
+- Dal Toor 1kg
+- Noodles 5-pack 350g
+- Corn Flakes 500g
+- Tomato Sauce 500g
+- Sugar 1kg
+nc: 30
+path: C:\Users\HP\.vscode\supermarket\data
+train: images/train
+val: images/val

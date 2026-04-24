@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMart – Billing System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,500;0,700;1,300&display=swap" rel="stylesheet" />
+  <style>
+    /* ── CSS Variables ──────────────────────────────────────── */
+    :root {
+      --ink:      #0d0f1a;
+      --paper:    #f7f6f0;
+      --cream:    #edeade;
+      --accent:   #ff5c35;
+      --accent2:  #4f7cff;
+      --success:  #2dd4a1;
+      --mono:     "Space Mono", monospace;
+      --sans:     "DM Sans", sans-serif;
+      --radius:   12px;
+      --shadow:   0 4px 24px rgba(13,15,26,.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── Grain overlay ──────────────────────────────────────── */
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 3px solid var(--accent);
+    }
+    .logo-mark {
+      width: 42px; height: 42px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 22px;
+    }
+    .brand h1 {
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      letter-spacing: .05em;
+    }
+    .brand p {
+      font-size: .75rem;
+      opacity: .55;
+      font-weight: 300;
+    }
+    .header-right {
+      margin-left: auto;
+      display: flex; gap: 10px;
+    }
+    .pill {
+      font-family: var(--mono);
+      font-size: .68rem;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: rgba(255,255,255,.08);
+      color: var(--paper);
+      border: 1px solid rgba(255,255,255,.15);
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .pill:hover { background: rgba(255,255,255,.15); }
+    .pill.active { background: var(--accent); border-color: var(--accent); }
+
+    /* ── Layout ─────────────────────────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      padding: 28px 32px;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    /* ── Card ───────────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--cream);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .card-header h2 {
+      font-size: .85rem;
+      font-family: var(--mono);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: .65rem;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: var(--cream);
+    }
+    .card-body { padding: 20px; }
+
+    /* ── Upload zone ─────────────────────────────────────────── */
+    #drop-zone {
+      border: 2.5px dashed #ccc;
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+    }
+    #drop-zone:hover, #drop-zone.drag-over {
+      border-color: var(--accent2);
+      background: #f0f4ff;
+    }
+    #drop-zone input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    }
+    .upload-icon { font-size: 36px; margin-bottom: 10px; }
+    #drop-zone p { font-size: .85rem; color: #888; line-height: 1.6; }
+    #drop-zone strong { color: var(--ink); }
+
+    /* ── Preview ─────────────────────────────────────────────── */
+    #preview-wrap { margin-top: 16px; display: none; position: relative; }
+    #preview-wrap img {
+      width: 100%; border-radius: 8px; display: block;
+      max-height: 280px; object-fit: cover;
+    }
+    #remove-img {
+      position: absolute; top: 8px; right: 8px;
+      background: rgba(0,0,0,.6); color: #fff;
+      border: none; border-radius: 99px; width: 28px; height: 28px;
+      cursor: pointer; font-size: 14px;
+      display: grid; place-items: center;
+    }
+
+    /* ── Scan button ─────────────────────────────────────────── */
+    #scan-btn {
+      width: 100%; margin-top: 16px;
+      padding: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: .9rem;
+      letter-spacing: .04em;
+      border: none; border-radius: var(--radius);
+      cursor: pointer;
+      transition: opacity .2s, transform .1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    #scan-btn:hover { opacity: .9; }
+    #scan-btn:active { transform: scale(.98); }
+    #scan-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Spinner ─────────────────────────────────────────────── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Manual add ──────────────────────────────────────────── */
+    .manual-row {
+      display: flex; gap: 8px; margin-top: 14px;
+    }
+    .manual-row input {
+      flex: 1; padding: 10px 12px;
+      border: 1.5px solid var(--cream);
+      border-radius: 8px; font-family: var(--sans); font-size: .85rem;
+      outline: none; transition: border-color .2s;
+    }
+    .manual-row input:focus { border-color: var(--accent2); }
+    .manual-row button {
+      padding: 10px 14px;
+      background: var(--accent2); color: #fff;
+      border: none; border-radius: 8px; cursor: pointer;
+      font-family: var(--mono); font-size: .8rem;
+      transition: opacity .2s;
+    }
+    .manual-row button:hover { opacity: .85; }
+
+    /* ── Items table ─────────────────────────────────────────── */
+    .items-table-wrap { overflow-x: auto; }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: .82rem;
+    }
+    thead th {
+      font-family: var(--mono); font-size: .7rem;
+      text-transform: uppercase; letter-spacing: .05em;
+      padding: 10px 12px;
+      background: var(--ink); color: var(--paper);
+      text-align: left;
+    }
+    thead th:last-child, thead th:nth-child(4) { text-align: right; }
+    tbody tr {
+      border-bottom: 1px solid var(--cream);
+      transition: background .15s;
+    }
+    tbody tr:hover { background: #f8f8f8; }
+    tbody td {
+      padding: 10px 12px; vertical-align: middle;
+    }
+    .item-name { font-weight: 500; }
+    .item-cat {
+      font-size: .72rem; color: #888;
+      background: var(--cream); padding: 2px 7px;
+      border-radius: 99px; white-space: nowrap;
+    }
+    .qty-ctrl {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .qty-btn {
+      width: 24px; height: 24px;
+      border-radius: 6px; border: 1px solid #ddd;
+      background: #fff; cursor: pointer; font-size: 14px;
+      display: grid; place-items: center; line-height: 1;
+      transition: background .15s;
+    }
+    .qty-btn:hover { background: var(--cream); }
+    .qty-val { font-family: var(--mono); font-size: .85rem; min-width: 18px; text-align: center; }
+    .price-cell, .total-cell { text-align: right; font-family: var(--mono); }
+    .total-cell { font-weight: 700; }
+    .src-tag {
+      font-size: .65rem; padding: 2px 6px;
+      border-radius: 4px; white-space: nowrap;
+    }
+    .src-csv_exact  { background: #d4f5e9; color: #0d7a5a; }
+    .src-csv_fuzzy  { background: #fef3c7; color: #92400e; }
+    .src-ml_predicted { background: #ede9fe; color: #5b21b6; }
+    .del-btn {
+      background: none; border: none; cursor: pointer;
+      color: #ccc; font-size: 16px; transition: color .2s;
+    }
+    .del-btn:hover { color: var(--accent); }
+
+    td.conf-cell { font-size: .72rem; color: #aaa; font-family: var(--mono); }
+
+    /* ── Empty state ─────────────────────────────────────────── */
+    #empty-state {
+      padding: 60px 20px; text-align: center; color: #bbb;
+    }
+    #empty-state .empty-icon { font-size: 48px; margin-bottom: 10px; }
+    #empty-state p { font-size: .85rem; line-height: 1.7; }
+
+    /* ── Bill summary ────────────────────────────────────────── */
+    #bill-summary { display: none; }
+    .summary-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      margin-bottom: 16px;
+    }
+    .summary-stat {
+      background: var(--cream); border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .summary-stat .label {
+      font-size: .68rem; font-family: var(--mono);
+      text-transform: uppercase; letter-spacing: .05em; color: #888;
+    }
+    .summary-stat .value {
+      font-size: 1.1rem; font-weight: 700; margin-top: 2px;
+    }
+    .total-row {
+      display: flex; justify-content: space-between;
+      align-items: center; padding: 8px 0;
+      border-bottom: 1px solid var(--cream);
+      font-size: .88rem;
+    }
+    .total-row:last-of-type { border-bottom: none; }
+    .grand-total {
+      background: var(--ink); color: var(--paper);
+      border-radius: 8px; padding: 14px 16px;
+      display: flex; justify-content: space-between;
+      align-items: center; margin-top: 10px;
+    }
+    .grand-total .gt-label {
+      font-family: var(--mono); font-size: .85rem; letter-spacing: .04em;
+    }
+    .grand-total .gt-val {
+      font-family: var(--mono); font-size: 1.3rem; font-weight: 700;
+      color: var(--success);
+    }
+    .action-btns {
+      display: flex; gap: 10px; margin-top: 14px;
+    }
+    .action-btns a, .action-btns button {
+      flex: 1; padding: 11px;
+      border-radius: 8px; border: none; cursor: pointer;
+      font-family: var(--mono); font-size: .78rem;
+      letter-spacing: .03em; text-align: center;
+      text-decoration: none; transition: opacity .2s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-dl { background: var(--success); color: var(--ink); }
+    .btn-clear { background: var(--cream); color: var(--ink); }
+    .btn-dl:hover, .btn-clear:hover { opacity: .85; }
+
+    /* ── Toast ───────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      background: var(--ink); color: var(--paper);
+      padding: 10px 22px; border-radius: 99px;
+      font-size: .82rem; font-family: var(--mono);
+      opacity: 0; pointer-events: none;
+      transition: opacity .3s;
+      z-index: 1000;
+    }
+    #toast.show { opacity: 1; }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────── -->
+<header>
+  <div class="logo-mark">🛒</div>
+  <div class="brand">
+    <h1>SmartMart</h1>
+    <p>AI-Powered Billing System</p>
+  </div>
+  <div class="header-right">
+    <button class="pill active" onclick="setMode('scan')">📷 Scan</button>
+    <button class="pill" onclick="setMode('manual')">✏️ Manual</button>
+  </div>
+</header>
+
+<!-- ── Main layout ──────────────────────────────────────────── -->
+<div class="layout">
+
+  <!-- Left panel -->
+  <div style="display:flex;flex-direction:column;gap:18px;">
+
+    <!-- Upload card -->
+    <div class="card" id="scan-panel">
+      <div class="card-header">
+        <span>📷</span>
+        <h2>Scan Items</h2>
+        <span class="badge">YOLOv8</span>
+      </div>
+      <div class="card-body">
+        <div id="drop-zone">
+          <input type="file" id="file-input" accept="image/*" />
+          <div class="upload-icon">🖼️</div>
+          <p><strong>Drop image here</strong> or click to browse<br />
+            JPG, PNG, WEBP supported</p>
+        </div>
+        <div id="preview-wrap">
+          <img id="preview-img" src="" alt="Preview" />
+          <button id="remove-img" onclick="clearImage()">✕</button>
+        </div>
+        <button id="scan-btn" onclick="scanImage()" disabled>
+          <span id="scan-icon">🔍</span>
+          <span id="scan-label">Select an image first</span>
+          <div class="spinner" id="spinner"></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Manual add card -->
+    <div class="card" id="manual-panel" style="display:none;">
+      <div class="card-header">
+        <span>✏️</span>
+        <h2>Add Items Manually</h2>
+      </div>
+      <div class="card-body">
+        <p style="font-size:.82rem;color:#888;line-height:1.6;">
+          Type an item name to look it up by name. If not found,
+          the ML model estimates its price.
+        </p>
+        <div class="manual-row">
+          <input id="manual-name" type="text" placeholder="e.g. Whole Milk 1L"
+                 onkeydown="if(event.key==='Enter')addManualItem()" />
+          <input id="manual-qty" type="number" min="1" value="1"
+                 style="width:60px;"
+                 onkeydown="if(event.key==='Enter')addManualItem()" />
+          <button onclick="addManualItem()">ADD</button>
+        </div>
+        <div style="margin-top:14px;">
+          <button onclick="generateManualBill()"
+                  style="width:100%;padding:12px;background:var(--accent);color:#fff;
+                         border:none;border-radius:8px;font-family:var(--mono);
+                         font-size:.85rem;cursor:pointer;letter-spacing:.04em;">
+            🧾 Generate Bill
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bill summary -->
+    <div class="card" id="bill-summary">
+      <div class="card-header"><span>🧾</span><h2>Bill Summary</h2></div>
+      <div class="card-body">
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <div class="label">Bill ID</div>
+            <div class="value" id="s-id" style="font-size:.8rem;font-family:var(--mono)">—</div>
+          </div>
+          <div class="summary-stat">
+            <div class="label">Items</div>
+            <div class="value" id="s-items">—</div>
+          </div>
+        </div>
+        <div class="total-row"><span>Subtotal</span><span id="s-sub">—</span></div>
+        <div class="total-row"><span>GST (18%)</span><span id="s-gst">—</span></div>
+        <div class="grand-total">
+          <span class="gt-label">GRAND TOTAL</span>
+          <span class="gt-val" id="s-grand">—</span>
+        </div>
+        <div class="action-btns">
+          <a id="dl-btn" class="btn-dl" href="#" download>⬇ Download PDF</a>
+          <button class="btn-clear" onclick="clearBill()">🗑 Clear</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right panel: Items -->
+  <div class="card" style="align-self:start;">
+    <div class="card-header">
+      <span>📦</span>
+      <h2>Detected Items</h2>
+      <span class="badge" id="item-count-badge">0 items</span>
+    </div>
+    <div class="card-body" style="padding:0;">
+      <div id="empty-state">
+        <div class="empty-icon">🧺</div>
+        <p>No items yet.<br />Upload a photo or add items manually.</p>
+      </div>
+      <div class="items-table-wrap" id="table-wrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item</th>
+              <th>Source</th>
+              <th style="text-align:right;">Unit Price</th>
+              <th>Qty</th>
+              <th style="text-align:right;">Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="items-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────
+let items = [];         // Array of priced item objects
+let billData = null;    // Last bill response
+let selectedFile = null;
+let currentMode = "scan";
+
+// ── Mode toggle ──────────────────────────────────────────────
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById("scan-panel").style.display  = mode === "scan"   ? "" : "none";
+  document.getElementById("manual-panel").style.display = mode === "manual" ? "" : "none";
+  document.querySelectorAll(".pill").forEach((p, i) =>
+    p.classList.toggle("active", (i === 0 && mode === "scan") || (i === 1 && mode === "manual"))
+  );
+}
+
+// ── Image handling ────────────────────────────────────────────
+document.getElementById("file-input").addEventListener("change", function() {
+  if (this.files[0]) loadFile(this.files[0]);
+});
+
+const dz = document.getElementById("drop-zone");
+dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag-over"); });
+dz.addEventListener("dragleave", () => dz.classList.remove("drag-over"));
+dz.addEventListener("drop", e => {
+  e.preventDefault(); dz.classList.remove("drag-over");
+  if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+});
+
+function loadFile(file) {
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById("preview-img").src = e.target.result;
+    document.getElementById("preview-wrap").style.display = "block";
+    document.getElementById("drop-zone").style.display = "none";
+    const btn = document.getElementById("scan-btn");
+    btn.disabled = false;
+    document.getElementById("scan-label").textContent = "Scan Image";
+    document.getElementById("scan-icon").textContent = "🔍";
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearImage() {
+  selectedFile = null;
+  document.getElementById("preview-wrap").style.display = "none";
+  document.getElementById("drop-zone").style.display = "block";
+  document.getElementById("file-input").value = "";
+  const btn = document.getElementById("scan-btn");
+  btn.disabled = true;
+  document.getElementById("scan-label").textContent = "Select an image first";
+  document.getElementById("scan-icon").textContent = "🖼️";
+}
+
+// ── Scan ─────────────────────────────────────────────────────
+async function scanImage() {
+  if (!selectedFile) return;
+  setScanLoading(true);
+
+  const fd = new FormData();
+  fd.append("image", selectedFile);
+
+  try {
+    const res = await fetch("/api/scan", { method: "POST", body: fd });
+    const data = await res.json();
+
+    if (!res.ok || data.error) throw new Error(data.error || "Scan failed");
+
+    if (!data.items || data.items.length === 0) {
+      toast("No items detected. Try a clearer photo.");
+      setScanLoading(false);
+      return;
+    }
+
+    items = data.items;
+    billData = data.bill;
+    renderItems();
+    renderBill(data.bill);
+    toast(`✅ Detected ${items.length} item(s)`);
+  } catch (err) {
+    toast("❌ " + err.message);
+    console.error(err);
+  } finally {
+    setScanLoading(false);
+  }
+}
+
+function setScanLoading(on) {
+  const btn = document.getElementById("scan-btn");
+  btn.disabled = on;
+  document.getElementById("spinner").style.display = on ? "block" : "none";
+  document.getElementById("scan-label").textContent = on ? "Scanning…" : "Scan Image";
+  document.getElementById("scan-icon").textContent = on ? "" : "🔍";
+}
+
+// ── Manual add ────────────────────────────────────────────────
+function addManualItem() {
+  const name = document.getElementById("manual-name").value.trim();
+  const qty  = parseInt(document.getElementById("manual-qty").value) || 1;
+  if (!name) { toast("Enter an item name"); return; }
+
+  // Add optimistically with price TBD
+  const temp = { name, quantity: qty, price: null, total: null,
+                 category: "unknown", source: "manual", _temp: true };
+  items.push(temp);
+  renderItems();
+  document.getElementById("manual-name").value = "";
+  document.getElementById("manual-qty").value = "1";
+  toast(`Added "${name}" – generate bill to fetch price`);
+}
+
+async function generateManualBill() {
+  if (items.length === 0) { toast("Add at least one item"); return; }
+  const btn = document.querySelector("#manual-panel button:last-of-type");
+  btn.textContent = "⏳ Fetching prices…";
+  btn.disabled = true;
+
+  try {
+    const res = await fetch("/api/bill/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items: items.map(i => ({ name: i.name, quantity: i.quantity })) }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) throw new Error(data.error || "Failed");
+
+    items = data.items;
+    billData = data.bill;
+    renderItems();
+    renderBill(data.bill);
+    toast("✅ Bill generated");
+  } catch (err) {
+    toast("❌ " + err.message);
+  } finally {
+    btn.textContent = "🧾 Generate Bill";
+    btn.disabled = false;
+  }
+}
+
+// ── Item rendering ────────────────────────────────────────────
+function renderItems() {
+  const tbody = document.getElementById("items-tbody");
+  const empty = document.getElementById("empty-state");
+  const wrap  = document.getElementById("table-wrap");
+
+  if (items.length === 0) {
+    empty.style.display = ""; wrap.style.display = "none";
+    document.getElementById("item-count-badge").textContent = "0 items";
+    return;
+  }
+  empty.style.display = "none"; wrap.style.display = "block";
+  document.getElementById("item-count-badge").textContent = `${items.length} item${items.length>1?"s":""}`;
+
+  tbody.innerHTML = items.map((item, idx) => `
+    <tr>
+      <td style="color:#bbb;font-family:var(--mono);font-size:.75rem;">${idx+1}</td>
+      <td>
+        <div class="item-name">${item.name}</div>
+        <span class="item-cat">${(item.category||"").replace(/_/g," ")}</span>
+      </td>
+      <td><span class="src-tag src-${item.source||"manual"}">${srcLabel(item.source)}</span></td>
+      <td class="price-cell">${item.price != null ? fmtINR(item.price) : "—"}</td>
+      <td>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="changeQty(${idx},-1)">−</button>
+          <span class="qty-val">${item.quantity||1}</span>
+          <button class="qty-btn" onclick="changeQty(${idx},1)">+</button>
+        </div>
+      </td>
+      <td class="total-cell">${item.total != null ? fmtINR(item.total) : "—"}</td>
+      <td><button class="del-btn" onclick="removeItem(${idx})">🗑</button></td>
+    </tr>
+  `).join("");
+}
+
+function srcLabel(src) {
+  const map = { csv_exact: "CSV ✓", csv_fuzzy: "CSV ~", ml_predicted: "ML ✦", manual: "Manual" };
+  return map[src] || src || "—";
+}
+
+function fmtINR(n) {
+  return "₹" + parseFloat(n).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+}
+
+function changeQty(idx, delta) {
+  items[idx].quantity = Math.max(1, (items[idx].quantity || 1) + delta);
+  if (items[idx].price != null) {
+    items[idx].total = parseFloat((items[idx].price * items[idx].quantity).toFixed(2));
+  }
+  renderItems();
+  // Recompute totals locally
+  if (billData) { recalcBill(); }
+}
+
+function removeItem(idx) {
+  items.splice(idx, 1);
+  renderItems();
+  if (billData) recalcBill();
+}
+
+function recalcBill() {
+  const subtotal = items.reduce((s, i) => s + (i.total || 0), 0);
+  const gst = subtotal * 0.18;
+  billData.subtotal = subtotal;
+  billData.gst_amount = gst;
+  billData.grand_total = subtotal + gst;
+  billData.item_count = items.length;
+  renderBill(billData);
+}
+
+// ── Bill rendering ────────────────────────────────────────────
+function renderBill(bill) {
+  if (!bill) return;
+  document.getElementById("bill-summary").style.display = "block";
+  document.getElementById("s-id").textContent    = bill.bill_id;
+  document.getElementById("s-items").textContent = bill.item_count;
+  document.getElementById("s-sub").textContent   = fmtINR(bill.subtotal);
+  document.getElementById("s-gst").textContent   = fmtINR(bill.gst_amount);
+  document.getElementById("s-grand").textContent = fmtINR(bill.grand_total);
+
+  const dlBtn = document.getElementById("dl-btn");
+  if (bill.pdf_url) {
+    dlBtn.href = bill.pdf_url;
+    dlBtn.style.opacity = "1"; dlBtn.style.pointerEvents = "auto";
+  } else {
+    dlBtn.href = "#";
+    dlBtn.style.opacity = ".4"; dlBtn.style.pointerEvents = "none";
+  }
+}
+
+function clearBill() {
+  items = []; billData = null;
+  renderItems();
+  document.getElementById("bill-summary").style.display = "none";
+  clearImage();
+}
+
+// ── Toast ─────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 3000);
+}
+</script>
+</body>
+</html>

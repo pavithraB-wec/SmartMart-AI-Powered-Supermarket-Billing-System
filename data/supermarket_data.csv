@@ -1,0 +1,20 @@
+item_id,name,category,brand,weight_g,volume_ml,is_organic,shelf_life_days,price_inr
+1,Whole Milk 1L,dairy,Amul,0,1000,0,7,68
+2,Toned Milk 500ml,dairy,Mother Dairy,0,500,0,5,32
+3,Curd 400g,dairy,Amul,400,0,0,10,50
+4,Paneer 200g,dairy,Amul,200,0,0,5,95
+5,Butter 100g,dairy,Amul,100,0,0,30,58
+6,Cheese Slice 200g,dairy,Britannia,200,0,0,60,130
+7,Ghee 500ml,dairy,Amul,0,500,0,180,340
+8,Yogurt Mango 100g,dairy,Epigamia,100,0,0,14,45
+9,Basmati Rice 1kg,grains,India Gate,1000,0,0,730,135
+10,Wheat Flour 5kg,grains,Aashirvaad,5000,0,0,180,280
+11,Atta 10kg,grains,Pillsbury,10000,0,0,180,520
+12,Poha 500g,grains,Saffola,500,0,0,365,75
+13,Oats 500g,grains,Quaker,500,0,0,365,175
+14,Brown Rice 1kg,grains,Daawat,1000,0,1,365,185
+15,Refined Oil 1L,oils,Fortune,0,1000,0,365,160
+16,Olive Oil 500ml,oils,Leonardo,0,500,0,730,450
+17,Mustard Oil 1L,oils,Dhara,0,1000,0,365,165
+18,Coconut Oil 500ml,oils,Parachute,0,500,0,365,185
+19,Sunflower Oil 2L,oils,Saffola,0,2000,0,365,290

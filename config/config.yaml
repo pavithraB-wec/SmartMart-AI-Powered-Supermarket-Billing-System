@@ -1,0 +1,45 @@
+# Smart Billing System Configuration
+
+paths:
+  data_dir: "data/"
+  images_train: "data/images/train/"
+  images_val: "data/images/val/"
+  labels_train: "data/labels/train/"
+  labels_val: "data/labels/val/"
+  price_csv: "data/supermarket_data.csv"
+  yolo_weights: "models/yolo_model/best.pt"
+  price_model: "models/price_model/price_model.pkl"
+  encoder_category: "models/price_model/encoder_category.pkl"
+  encoder_brand: "models/price_model/encoder_brand.pkl"
+  upload_folder: "app/static/uploads/"
+  bills_folder: "app/static/bills/"
+
+yolo:
+  model_base: "yolov8n.pt"       # Base model (nano for speed)
+  img_size: 640
+  epochs: 50
+  batch: 16
+  conf_threshold: 0.50
+  iou_threshold: 0.45
+  device: "cpu"                   # Change to "0" for GPU
+
+price_model:
+  model_type: "xgboost"           # Options: xgboost, random_forest, gradient_boost
+  test_size: 0.2
+  random_state: 42
+  cv_folds: 5
+
+billing:
+  store_name: "SmartMart Supermarket"
+  store_address: "123 Main Street, Chennai, Tamil Nadu - 600001"
+  store_phone: "+91 98765 43210"
+  store_gstin: "33AABCU9603R1ZX"
+  gst_rate: 0.18                  # 18% GST
+  currency: "₹"
+  currency_code: "INR"
+
+app:
+  host: "0.0.0.0"
+  port: 5000
+  debug: true
+  max_content_length_mb: 16
